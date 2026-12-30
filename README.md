@@ -67,6 +67,18 @@ overhead. The component returns individual durations in memory; CLI execution,
 failure records, environment metadata and persistent results are not yet
 implemented.
 
+## Signature measurement component
+
+`pqc_framework.signature.benchmark_signature` separately measures key
+generation, signing or verification with liboqs. Each iteration prepares
+inputs outside the timed operation and checks verification afterward; for
+the verification benchmark the verification call itself is timed and its
+boolean result is checked afterward. Warmups are discarded. The fixed,
+non-secret default message is `b"PQC benchmark message"`; its length and
+contents must be recorded when comparing measurements. Durations include
+Python binding overhead and are returned in memory. CLI execution and
+persistent results are not implemented yet.
+
 ## Current environment
 
 The repository currently contains a container build recipe with Python,

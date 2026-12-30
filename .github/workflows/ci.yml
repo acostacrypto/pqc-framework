@@ -60,6 +60,19 @@ jobs:
                   print(algorithm, operation, "OK")
           '
 
+      - name: Test signature measurements against liboqs
+        run: |
+          docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+            pqc-framework:ci python3 -c '
+          import oqs
+          from pqc_framework.signature import benchmark_signature
+          for algorithm in ("ML-DSA-65", "SLH_DSA_PURE_SHA2_128F"):
+              for operation in ("keygen", "sign", "verify"):
+                  durations = benchmark_signature(oqs.Signature, algorithm, operation, 2, 1)
+                  assert len(durations) == 2 and all(value >= 0 for value in durations)
+                  print(algorithm, operation, "OK")
+          '
+
       - name: Reject missing native library without fallback
         run: |
           docker run --rm --network none pqc-framework:ci sh -eu -c '
