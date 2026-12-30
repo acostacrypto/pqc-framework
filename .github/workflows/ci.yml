@@ -73,6 +73,25 @@ jobs:
                   print(algorithm, operation, "OK")
           '
 
+      - name: Test persisted benchmark run
+        run: |
+          docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+            pqc-framework:ci python3 -c '
+          import csv, json, pathlib, subprocess, sys
+          result = subprocess.run(
+              [sys.executable, "-m", "pqc_framework", "run", "--warmup", "0",
+               "--repetitions", "1", "--output", "/tmp/results"],
+              check=True, capture_output=True, text=True)
+          run = json.loads(result.stdout)
+          directory = pathlib.Path(run["directory"])
+          metadata = json.loads((directory / "metadata.json").read_text())
+          with (directory / "observations.csv").open(newline="") as stream:
+              rows = list(csv.DictReader(stream))
+          assert run["status"] == metadata["status"] == "completed"
+          assert len(rows) == 12 and all(row["status"] == "ok" for row in rows)
+          print("Persisted run: 12 observations OK")
+          '
+
       - name: Reject missing native library without fallback
         run: |
           docker run --rm --network none pqc-framework:ci sh -eu -c '

@@ -1,4 +1,4 @@
-"""Parse and validate benchmark configuration without running measurements."""
+"""Parse benchmark configuration and execute experiments."""
 
 import argparse
 import contextlib
@@ -39,18 +39,24 @@ def build_parser():
         "validate-config",
         help="validate and print a configuration; do not run benchmarks",
     )
-    validate.add_argument(
+    run = commands.add_parser("run", help="run measurements and persist results")
+    for command in (validate, run):
+        add_configuration_arguments(command)
+    return parser
+
+
+def add_configuration_arguments(command):
+    command.add_argument(
         "--algorithm", action="append", dest="algorithms",
         help="enabled algorithm name; repeat to select more than one",
     )
-    validate.add_argument(
+    command.add_argument(
         "--operation", action="append", choices=("keygen", "encaps", "decaps", "sign", "verify"),
         help="operation to include; repeat to select more than one",
     )
-    validate.add_argument("--repetitions", type=positive_int, default=30)
-    validate.add_argument("--warmup", type=nonnegative_int, default=5)
-    validate.add_argument("--output", type=Path, default=Path("results"))
-    return parser
+    command.add_argument("--repetitions", type=positive_int, default=30)
+    command.add_argument("--warmup", type=nonnegative_int, default=5)
+    command.add_argument("--output", type=Path, default=Path("results"))
 
 
 def resolve_config(args, enabled_kems, enabled_signatures):
@@ -116,5 +122,15 @@ def main(argv=None):
             )
     except ValueError as exc:
         parser.error(str(exc))
-    print(json.dumps(config, indent=2))
-    return 0
+    if args.command == "validate-config":
+        print(json.dumps(config, indent=2))
+        return 0
+    from .results import run_experiment
+
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            result = run_experiment(config, oqs)
+    except OSError as exc:
+        parser.exit(1, f"error: unable to write results: {exc}\n")
+    print(json.dumps(result, indent=2))
+    return 0 if result["status"] == "completed" else 1
