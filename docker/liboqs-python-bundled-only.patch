@@ -1,0 +1,8 @@
+diff --git a/oqs/oqs.py b/oqs/oqs.py
+--- a/oqs/oqs.py
++++ b/oqs/oqs.py
+@@ -288 +288,3 @@
+-_liboqs = _load_liboqs()
++# Only use the shared library built into this image. Never search for or
++# automatically download and build another copy if it is missing.
++_liboqs = ct.CDLL("/opt/ossl/lib/liboqs.so")
