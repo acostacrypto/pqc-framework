@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import csv
 import json
 import sys
 from pathlib import Path
@@ -40,6 +41,15 @@ def build_parser():
         help="validate and print a configuration; do not run benchmarks",
     )
     run = commands.add_parser("run", help="run measurements and persist results")
+    analyze = commands.add_parser("analyze", help="summarize a persisted run as JSON")
+    analyze.add_argument("directory", type=Path)
+    analyze.add_argument("--bootstrap-samples", type=positive_int, default=2000)
+    analyze.add_argument("--seed", type=int, default=0)
+    report = commands.add_parser("report", help="generate a self-contained HTML report")
+    report.add_argument("directory", type=Path, help="existing run directory")
+    report.add_argument("--output", type=Path, required=True, help="new report directory")
+    report.add_argument("--bootstrap-samples", type=positive_int, default=2000)
+    report.add_argument("--seed", type=int, default=0)
     for command in (validate, run):
         add_configuration_arguments(command)
     return parser
@@ -109,6 +119,22 @@ def resolve_config(args, enabled_kems, enabled_signatures):
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command in ("analyze", "report"):
+        from .analysis import analyze_run
+
+        try:
+            if args.command == "report":
+                from .report import generate_report
+
+                summary = generate_report(
+                    args.directory, args.output, args.bootstrap_samples, args.seed
+                )
+            else:
+                summary = analyze_run(args.directory, args.bootstrap_samples, args.seed)
+        except (OSError, ValueError, csv.Error) as exc:
+            parser.exit(1, f"error: unable to {args.command} run: {exc}\n")
+        print(json.dumps(summary, indent=2))
+        return 0
     try:
         # The binding can print diagnostics during import; keep stdout JSON-only.
         with contextlib.redirect_stdout(sys.stderr):
