@@ -37,6 +37,25 @@ docker run --rm --network none pqc-framework:local python3 -c \
 An enabled mechanism may differ between builds or versions. Availability and a
 successful functional test do not establish security or production readiness.
 
+## Validate a benchmark configuration
+
+The initial CLI validates settings and prints JSON; it does **not** run
+benchmarks or create the output directory yet. With the environment built as
+above, validate the default selection as follows:
+
+```sh
+docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+  pqc-framework:local python3 -m pqc_framework validate-config
+```
+
+Use `--algorithm` and `--operation` repeatedly to select entries, and
+`--repetitions`, `--warmup` and `--output` to configure the run. For example,
+append `--algorithm ML-KEM-768 --operation encaps --repetitions 30`.
+Operations are applied only to compatible selected algorithms; a selection
+with no applicable operation for an algorithm, or an unused operation, fails.
+The output path is checked for directory conflicts, but creation and write
+permissions will be handled by the future benchmark runner.
+
 ## Current environment
 
 The repository currently contains a container build recipe with Python,

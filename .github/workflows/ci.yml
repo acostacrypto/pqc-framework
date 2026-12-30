@@ -30,6 +30,9 @@ jobs:
             sh -n "$script"
           done
 
+      - name: Test configuration
+        run: python3 -m unittest discover -s tests -v
+
       - name: Build container
         run: docker build --tag pqc-framework:ci .
 
@@ -37,6 +40,12 @@ jobs:
         run: |
           docker run --rm --network none pqc-framework:ci \
             sh -eu -c 'python3 --version && openssl version && sh /usr/local/bin/check-runtime-provider && python3 -I /usr/local/bin/check-runtime-python.py'
+
+      - name: Validate configuration with installed algorithms
+        run: |
+          docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+            pqc-framework:ci python3 -m pqc_framework validate-config > config.json
+          python3 -c 'import json; json.load(open("config.json"))'
 
       - name: Reject missing native library without fallback
         run: |
