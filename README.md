@@ -18,6 +18,44 @@ and automated reports have not yet been implemented.
 Algorithm availability depends on the installed library version and build
 configuration. Performance measurements do not establish security.
 
+## Initial algorithm selection
+
+The initial benchmark targets are `ML-KEM-768` and `HQC-3` for KEMs, and
+`ML-DSA-65` and `SLH_DSA_PURE_SHA2_128F` for signatures. This selection
+includes different algorithm families and both operation types; it is not a
+ranking or a claim that their parameter sets are directly equivalent.
+
+These names were verified against the pinned liboqs 0.16.0 build. To list all
+mechanisms enabled in a locally built environment, run:
+
+```sh
+docker build -t pqc-framework:local .
+docker run --rm --network none pqc-framework:local python3 -c \
+  'import oqs; print("KEM:", *oqs.get_enabled_kem_mechanisms(), sep="\n"); print("Signatures:", *oqs.get_enabled_sig_mechanisms(), sep="\n")'
+```
+
+An enabled mechanism may differ between builds or versions. Availability and a
+successful functional test do not establish security or production readiness.
+
+## Validate a benchmark configuration
+
+The initial CLI validates settings and prints JSON; it does **not** run
+benchmarks or create the output directory yet. With the environment built as
+above, validate the default selection as follows:
+
+```sh
+docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+  pqc-framework:local python3 -m pqc_framework validate-config
+```
+
+Use `--algorithm` and `--operation` repeatedly to select entries, and
+`--repetitions`, `--warmup` and `--output` to configure the run. For example,
+append `--algorithm ML-KEM-768 --operation encaps --repetitions 30`.
+Operations are applied only to compatible selected algorithms; a selection
+with no applicable operation for an algorithm, or an unused operation, fails.
+The output path is checked for directory conflicts, but creation and write
+permissions will be handled by the future benchmark runner.
+
 ## Current environment
 
 The repository currently contains a container build recipe with Python,
