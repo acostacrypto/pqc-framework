@@ -90,6 +90,14 @@ jobs:
           assert run["status"] == metadata["status"] == "completed"
           assert len(rows) == 12 and all(row["status"] == "ok" for row in rows)
           print("Persisted run: 12 observations OK")
+          analysis = subprocess.run(
+              [sys.executable, "-m", "pqc_framework", "analyze", str(directory)],
+              check=True, capture_output=True, text=True)
+          summary = json.loads(analysis.stdout)
+          assert len(summary["groups"]) == 12
+          assert all(group["successful"] == 1 and group["median_ci_95_ns"] is None
+                     for group in summary["groups"])
+          print("Statistical analysis: 12 groups OK")
           '
 
       - name: Reject missing native library without fallback

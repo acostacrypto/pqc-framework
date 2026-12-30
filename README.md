@@ -3,8 +3,8 @@
 An experimental framework for reproducible performance benchmarking of
 post-quantum key encapsulation mechanisms and digital signatures.
 
-The project is at an early stage: the benchmark runner is available, while
-statistical analysis and automated reports have not yet been implemented.
+The project is at an early stage: the benchmark runner and statistical summary
+are available, while automated reports have not yet been implemented.
 
 ## Planned scope
 
@@ -76,6 +76,27 @@ stops the run, records the failure and returns a nonzero exit status; an
 interrupted run may remain marked `running`. CPU frequency, turbo and container
 limits are not controlled or automatically captured. Results require further
 analysis and are not comparable without considering environment and methodology.
+
+## Analyze a run
+
+Pass a run directory to the analysis command. It reads the original CSV and
+metadata without modifying them, and prints a JSON summary to standard output:
+
+```sh
+docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+  pqc-framework:local python3 -m pqc_framework analyze results/RUN_ID
+```
+
+The summary reports successful, failed and missing observations, the median,
+quartiles and IQR for each configured operation. With at least 30 successful
+observations it also reports a 95% percentile bootstrap interval for the median
+(2,000 resamples by default; set `--bootstrap-samples` and `--seed` to change
+the procedure). Quartiles use linear interpolation at `(n - 1) * p`. Smaller
+samples have no reported confidence interval. The bootstrap assumes independent,
+identically distributed observations; this tool does not verify those
+assumptions, and time drift or serial correlation can invalidate intervals.
+Intervals do not account for systematic error or assess security. Incomplete
+runs are labeled and must not be interpreted as complete experiments.
 
 ## KEM measurement component
 
