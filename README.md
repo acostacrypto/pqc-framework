@@ -3,8 +3,8 @@
 An experimental framework for reproducible performance benchmarking of
 post-quantum key encapsulation mechanisms and digital signatures.
 
-The project is at an early stage: the benchmark runner, statistical analysis,
-and automated reports have not yet been implemented.
+The project is at an early stage: the benchmark runner is available, while
+statistical analysis and automated reports have not yet been implemented.
 
 ## Planned scope
 
@@ -39,9 +39,8 @@ successful functional test do not establish security or production readiness.
 
 ## Validate a benchmark configuration
 
-The initial CLI validates settings and prints JSON; it does **not** run
-benchmarks or create the output directory yet. With the environment built as
-above, validate the default selection as follows:
+The CLI can validate settings without running benchmarks or creating an output
+directory. With the environment built as above:
 
 ```sh
 docker run --rm --network none -v "$PWD:/work:ro" -w /work \
@@ -53,8 +52,30 @@ Use `--algorithm` and `--operation` repeatedly to select entries, and
 append `--algorithm ML-KEM-768 --operation encaps --repetitions 30`.
 Operations are applied only to compatible selected algorithms; a selection
 with no applicable operation for an algorithm, or an unused operation, fails.
-The output path is checked for directory conflicts, but creation and write
-permissions will be handled by the future benchmark runner.
+The output path is checked for directory conflicts; write permissions are
+checked when an actual run creates its output.
+
+## Run benchmarks
+
+For example, execute all four default algorithms with 30 measured repetitions
+and five warmups per operation:
+
+```sh
+mkdir -p results
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" -w /work pqc-framework:local \
+  python3 -m pqc_framework run --output results
+```
+
+Use the same selection options as `validate-config`. Each run creates a unique
+directory containing `observations.csv` and `metadata.json`. Warmups are not
+stored as observations. Metadata records the configuration, software versions,
+available algorithms, environment details, run status and any failure category.
+No keys, shared secrets or exception messages are stored. A failed operation
+stops the run, records the failure and returns a nonzero exit status; an
+interrupted run may remain marked `running`. CPU frequency, turbo and container
+limits are not controlled or automatically captured. Results require further
+analysis and are not comparable without considering environment and methodology.
 
 ## KEM measurement component
 
@@ -63,9 +84,8 @@ key generation, encapsulation or decapsulation separately using liboqs. Each
 iteration prepares inputs before the timed operation and checks the complete
 KEM round trip afterward; warmups are discarded and a failed check aborts the
 call. Durations are measured with `perf_counter_ns` and include Python binding
-overhead. The component returns individual durations in memory; CLI execution,
-failure records, environment metadata and persistent results are not yet
-implemented.
+overhead. The component returns individual durations in memory; the `run`
+command persists them with metadata.
 
 ## Signature measurement component
 
@@ -76,8 +96,7 @@ the verification benchmark the verification call itself is timed and its
 boolean result is checked afterward. Warmups are discarded. The fixed,
 non-secret default message is `b"PQC benchmark message"`; its length and
 contents must be recorded when comparing measurements. Durations include
-Python binding overhead and are returned in memory. CLI execution and
-persistent results are not implemented yet.
+Python binding overhead and are returned in memory to the runner.
 
 ## Current environment
 
