@@ -56,6 +56,17 @@ with no applicable operation for an algorithm, or an unused operation, fails.
 The output path is checked for directory conflicts, but creation and write
 permissions will be handled by the future benchmark runner.
 
+## KEM measurement component
+
+The experimental Python component `pqc_framework.kem.benchmark_kem` measures
+key generation, encapsulation or decapsulation separately using liboqs. Each
+iteration prepares inputs before the timed operation and checks the complete
+KEM round trip afterward; warmups are discarded and a failed check aborts the
+call. Durations are measured with `perf_counter_ns` and include Python binding
+overhead. The component returns individual durations in memory; CLI execution,
+failure records, environment metadata and persistent results are not yet
+implemented.
+
 ## Current environment
 
 The repository currently contains a container build recipe with Python,
