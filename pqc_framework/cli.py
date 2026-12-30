@@ -45,6 +45,11 @@ def build_parser():
     analyze.add_argument("directory", type=Path)
     analyze.add_argument("--bootstrap-samples", type=positive_int, default=2000)
     analyze.add_argument("--seed", type=int, default=0)
+    report = commands.add_parser("report", help="generate a self-contained HTML report")
+    report.add_argument("directory", type=Path, help="existing run directory")
+    report.add_argument("--output", type=Path, required=True, help="new report directory")
+    report.add_argument("--bootstrap-samples", type=positive_int, default=2000)
+    report.add_argument("--seed", type=int, default=0)
     for command in (validate, run):
         add_configuration_arguments(command)
     return parser
@@ -114,13 +119,20 @@ def resolve_config(args, enabled_kems, enabled_signatures):
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command == "analyze":
+    if args.command in ("analyze", "report"):
         from .analysis import analyze_run
 
         try:
-            summary = analyze_run(args.directory, args.bootstrap_samples, args.seed)
+            if args.command == "report":
+                from .report import generate_report
+
+                summary = generate_report(
+                    args.directory, args.output, args.bootstrap_samples, args.seed
+                )
+            else:
+                summary = analyze_run(args.directory, args.bootstrap_samples, args.seed)
         except (OSError, ValueError, csv.Error) as exc:
-            parser.exit(1, f"error: unable to analyze run: {exc}\n")
+            parser.exit(1, f"error: unable to {args.command} run: {exc}\n")
         print(json.dumps(summary, indent=2))
         return 0
     try:

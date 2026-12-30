@@ -3,8 +3,8 @@
 An experimental framework for reproducible performance benchmarking of
 post-quantum key encapsulation mechanisms and digital signatures.
 
-The project is at an early stage: the benchmark runner and statistical summary
-are available, while automated reports have not yet been implemented.
+The project is at an early stage: the benchmark runner, statistical summary
+and a basic automated HTML report are available.
 
 ## Planned scope
 
@@ -97,6 +97,24 @@ identically distributed observations; this tool does not verify those
 assumptions, and time drift or serial correlation can invalidate intervals.
 Intervals do not account for systematic error or assess security. Incomplete
 runs are labeled and must not be interpreted as complete experiments.
+
+## Generate a report
+
+Create a new report directory from a completed or incomplete run:
+
+```sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" -w /work pqc-framework:local \
+  python3 -m pqc_framework report results/RUN_ID --output results/report-RUN_ID
+```
+
+Open `results/report-RUN_ID/index.html` locally. It contains a table, per-group
+IQR graphics, run status, configuration, environment, statistical method and
+interpretation warnings. The graphics use independent scales, so compare the
+numeric values rather than their lengths. The directory also contains the
+computed `summary.json`. Existing output paths are never overwritten; the
+parent directory must already exist. Use `--bootstrap-samples` and `--seed`
+to reproduce a particular analysis.
 
 ## KEM measurement component
 

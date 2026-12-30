@@ -98,6 +98,15 @@ jobs:
           assert all(group["successful"] == 1 and group["median_ci_95_ns"] is None
                      for group in summary["groups"])
           print("Statistical analysis: 12 groups OK")
+          report = subprocess.run(
+              [sys.executable, "-m", "pqc_framework", "report", str(directory),
+               "--output", "/tmp/report"],
+              check=True, capture_output=True, text=True)
+          generated = json.loads(report.stdout)
+          assert generated["run_id"] == run["run_id"]
+          assert (pathlib.Path(generated["directory"]) / "index.html").is_file()
+          assert (pathlib.Path(generated["directory"]) / "summary.json").is_file()
+          print("HTML report: OK")
           '
 
       - name: Reject missing native library without fallback
