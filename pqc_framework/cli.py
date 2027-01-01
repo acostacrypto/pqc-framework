@@ -50,6 +50,8 @@ def build_parser():
     report.add_argument("--output", type=Path, required=True, help="new report directory")
     report.add_argument("--bootstrap-samples", type=positive_int, default=2000)
     report.add_argument("--seed", type=int, default=0)
+    compare = commands.add_parser("compare", help="compare run medians as descriptive JSON")
+    compare.add_argument("directories", type=Path, nargs="+", help="baseline followed by candidate runs")
     for command in (validate, run):
         add_configuration_arguments(command)
     return parser
@@ -119,11 +121,15 @@ def resolve_config(args, enabled_kems, enabled_signatures):
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command in ("analyze", "report"):
+    if args.command in ("analyze", "report", "compare"):
         from .analysis import analyze_run
 
         try:
-            if args.command == "report":
+            if args.command == "compare":
+                from .compare import compare_runs
+
+                summary = compare_runs(args.directories)
+            elif args.command == "report":
                 from .report import generate_report
 
                 summary = generate_report(

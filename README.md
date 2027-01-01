@@ -166,6 +166,24 @@ computed `summary.json`. Existing output paths are never overwritten; the
 parent directory must already exist. Use `--bootstrap-samples` and `--seed`
 to reproduce a particular analysis.
 
+## Compare runs
+
+Compare a baseline against one or more other persisted runs:
+
+```sh
+docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+  pqc-framework:local python3 -m pqc_framework compare results/BASELINE_ID results/CANDIDATE_ID
+```
+
+The command prints JSON with each run's configuration and environment and
+descriptive median changes for matching algorithm/operation groups. Incomplete,
+failed, empty or unmatched groups have no calculated difference; a zero
+baseline has no percentage change. Comparisons are not significance tests or
+evidence that hardware or library changes caused a difference. Review versions,
+message, settings, load, CPU controls and sampling conditions before drawing
+conclusions. The output includes potentially sensitive environment metadata;
+review it before sharing.
+
 ## KEM measurement component
 
 The experimental Python component `pqc_framework.kem.benchmark_kem` measures
