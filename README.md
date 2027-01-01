@@ -208,6 +208,9 @@ X25519-BIKE-L1 TLS group in the provider; OpenSSL configuration activates both
 the default and OQS providers. The build checks library versions and an
 ML-KEM-768 round trip without network access. This smoke test is not a
 replacement for upstream test suites and does not verify TLS negotiation.
+The build uses pip to install the binding and then removes it from the runtime
+virtual environment; add dependencies in a reproducible build rather than
+installing them interactively in the running container.
 
 This is not an exhaustive inventory of third-party licenses. Review and
 include the required notices before redistributing the resulting environment.
@@ -234,6 +237,14 @@ docker run --rm --network none -e PQC_INTEGRATION=1 \
 The GitHub Actions workflow runs both unit tests and integration checks. CI
 validates functionality and error handling; timings from shared runners are
 not performance baselines and are not used for regression thresholds.
+
+CI also publishes an SPDX JSON SBOM of the built runtime image using Syft and
+audits the Python distributions actually installed in its virtual environment
+with pip-audit. The audit fails on known findings and requires access to its
+vulnerability service. It does not scan system packages, the native liboqs
+implementation or bundled system wheels for vulnerabilities, and it does not
+validate the security of the locally patched binding. An SBOM or a clean audit
+is not a security guarantee.
 
 ## License
 

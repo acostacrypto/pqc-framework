@@ -61,7 +61,8 @@ RUN --network=none --mount=type=bind,from=builder,source=/wheels,target=/wheels 
     /usr/bin/python3 -m venv /opt/venv \
     && python3 -m pip --disable-pip-version-check install --no-index --no-deps \
        /wheels/liboqs_python-0.16.0.2-py3-none-any.whl \
-    && python3 -m pip check
+    && python3 -m pip check \
+    && python3 -m pip uninstall --yes pip
 COPY docker/check-runtime-provider.sh /usr/local/bin/check-runtime-provider
 COPY docker/check-runtime-python.py /usr/local/bin/check-runtime-python.py
 RUN --network=none openssl version \

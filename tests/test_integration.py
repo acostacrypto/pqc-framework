@@ -75,6 +75,13 @@ class OfflineCLITests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("unable to analyze run", result.stderr)
 
+    def test_runtime_does_not_include_pip_distribution(self):
+        import importlib.metadata
+
+        names = {dist.metadata["Name"].lower() for dist in importlib.metadata.distributions()}
+        self.assertNotIn("pip", names)
+        self.assertIn("liboqs-python", names)
+
 
 if __name__ == "__main__":
     unittest.main()
