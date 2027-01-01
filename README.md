@@ -18,6 +18,45 @@ and a basic automated HTML report are available.
 Algorithm availability depends on the installed library version and build
 configuration. Performance measurements do not establish security.
 
+## Reproduce from a clean clone
+
+Requirements: Git, Docker with BuildKit, network access during the build, and a
+POSIX-like shell. The following commands run locally; no cloud service is
+required. The first build can take several minutes.
+
+```sh
+git clone https://github.com/acostacrypto/pqc-framework.git
+cd pqc-framework
+docker build -t pqc-framework:local .
+mkdir -p results
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" -w /work pqc-framework:local \
+  python3 -m pqc_framework run --output results
+```
+
+The final command prints a JSON object with a `run_id` and `directory`. It
+defaults to four algorithms, five warmups and 30 measured repetitions per
+operation: 12 operation groups and 360 successful observations if the run
+completes. Use the printed ID in the following command, replacing `RUN_ID`:
+
+```sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" -w /work pqc-framework:local \
+  python3 -m pqc_framework report results/RUN_ID --output results/report-RUN_ID
+```
+
+Open `results/report-RUN_ID/index.html`; the original observations and metadata
+are in `results/RUN_ID/`, and the report's `summary.json` contains the
+computed statistics. The report destination must not already exist. Both
+measurement and report generation work without network access after building.
+The project ignores `results/` in Git.
+
+This flow was verified on `linux/amd64` from a local clean clone using Docker
+build cache, including tests and all 360 observations. It has not been
+verified on other architectures or independently by a third party. Caching
+and unpinned system packages mean that this check does not establish
+bit-for-bit reproducibility of the image.
+
 ## Initial algorithm selection
 
 The initial benchmark targets are `ML-KEM-768` and `HQC-3` for KEMs, and
@@ -169,6 +208,21 @@ software versions and system load when measuring performance.
 This is a research and education environment, not a production configuration.
 Do not use real secrets. The included experimental libraries require careful
 evaluation before any production use.
+
+## Tests and CI
+
+Run unit tests locally with `python3 -m unittest discover -s tests -v`. Offline
+CLI integration tests require the built environment:
+
+```sh
+docker run --rm --network none -e PQC_INTEGRATION=1 \
+  -v "$PWD:/work:ro" -w /work pqc-framework:local \
+  python3 -m unittest discover -s tests -p test_integration.py -v
+```
+
+The GitHub Actions workflow runs both unit tests and integration checks. CI
+validates functionality and error handling; timings from shared runners are
+not performance baselines and are not used for regression thresholds.
 
 ## License
 

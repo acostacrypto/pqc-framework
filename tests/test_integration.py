@@ -1,0 +1,72 @@
+"""Offline CLI integration tests, enabled explicitly in the liboqs container."""
+
+import csv
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+@unittest.skipUnless(os.environ.get("PQC_INTEGRATION") == "1", "requires liboqs container")
+class OfflineCLITests(unittest.TestCase):
+    def cli(self, *arguments):
+        return subprocess.run(
+            [sys.executable, "-m", "pqc_framework", *map(str, arguments)],
+            capture_output=True, text=True, check=False,
+        )
+
+    def test_run_analyze_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "runs"
+            run = self.cli(
+                "run", "--algorithm", "ML-KEM-768", "--algorithm", "ML-DSA-65",
+                "--repetitions", "2", "--warmup", "1", "--output", output,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            result = json.loads(run.stdout)
+            directory = Path(result["directory"])
+            metadata = json.loads((directory / "metadata.json").read_text())
+            with (directory / "observations.csv").open(newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertEqual(metadata["status"], "completed")
+            self.assertEqual(len(rows), 12)
+            self.assertEqual({row["run_id"] for row in rows}, {result["run_id"]})
+            self.assertTrue(all(row["status"] == "ok" and int(row["duration_ns"]) >= 0 for row in rows))
+
+            analysis = self.cli("analyze", directory, "--bootstrap-samples", "100")
+            self.assertEqual(analysis.returncode, 0, analysis.stderr)
+            summary = json.loads(analysis.stdout)
+            self.assertEqual(len(summary["groups"]), 6)
+            self.assertTrue(all(group["successful"] == 2 for group in summary["groups"]))
+            self.assertTrue(all(group["median_ci_95_ns"] is None for group in summary["groups"]))
+
+            report_path = Path(tmp) / "report"
+            report = self.cli("report", directory, "--output", report_path)
+            self.assertEqual(report.returncode, 0, report.stderr)
+            self.assertEqual(json.loads(report.stdout)["run_id"], result["run_id"])
+            original = (report_path / "index.html").read_bytes()
+            self.assertIn(b"<svg", original)
+            duplicate = self.cli("report", directory, "--output", report_path)
+            self.assertNotEqual(duplicate.returncode, 0)
+            self.assertEqual((report_path / "index.html").read_bytes(), original)
+
+    def test_invalid_algorithm_fails_without_creating_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "runs"
+            result = self.cli("run", "--algorithm", "not-an-algorithm", "--output", output)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("algorithm not enabled", result.stderr)
+            self.assertFalse(output.exists())
+
+    def test_invalid_input_analysis_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.cli("analyze", Path(tmp) / "missing")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("unable to analyze run", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
