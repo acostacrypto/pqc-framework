@@ -50,6 +50,13 @@ def build_parser():
     report.add_argument("--output", type=Path, required=True, help="new report directory")
     report.add_argument("--bootstrap-samples", type=positive_int, default=2000)
     report.add_argument("--seed", type=int, default=0)
+    compare = commands.add_parser("compare", help="compare run medians as descriptive JSON")
+    compare.add_argument("directories", type=Path, nargs="+", help="baseline followed by candidate runs")
+    dashboard = commands.add_parser("dashboard", help="generate an offline interactive dashboard")
+    dashboard.add_argument("directory", type=Path, help="existing run directory")
+    dashboard.add_argument("--output", type=Path, required=True, help="new HTML file")
+    dashboard.add_argument("--bootstrap-samples", type=positive_int, default=2000)
+    dashboard.add_argument("--seed", type=int, default=0)
     for command in (validate, run):
         add_configuration_arguments(command)
     return parser
@@ -119,11 +126,21 @@ def resolve_config(args, enabled_kems, enabled_signatures):
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command in ("analyze", "report"):
+    if args.command in ("analyze", "report", "compare", "dashboard"):
         from .analysis import analyze_run
 
         try:
-            if args.command == "report":
+            if args.command == "dashboard":
+                from .dashboard import generate_dashboard
+
+                summary = generate_dashboard(
+                    args.directory, args.output, args.bootstrap_samples, args.seed
+                )
+            elif args.command == "compare":
+                from .compare import compare_runs
+
+                summary = compare_runs(args.directories)
+            elif args.command == "report":
                 from .report import generate_report
 
                 summary = generate_report(

@@ -61,6 +61,25 @@ class OfflineCLITests(unittest.TestCase):
             self.assertNotEqual(duplicate.returncode, 0)
             self.assertEqual((report_path / "index.html").read_bytes(), original)
 
+            dashboard_path = Path(tmp) / "dashboard.html"
+            dashboard = self.cli("dashboard", directory, "--output", dashboard_path)
+            self.assertEqual(dashboard.returncode, 0, dashboard.stderr)
+            self.assertEqual(json.loads(dashboard.stdout)["run_id"], result["run_id"])
+            self.assertIn('id="algorithm"', dashboard_path.read_text())
+            self.assertNotEqual(self.cli("dashboard", directory, "--output", dashboard_path).returncode, 0)
+
+            second = self.cli(
+                "run", "--algorithm", "ML-KEM-768", "--algorithm", "ML-DSA-65",
+                "--repetitions", "2", "--warmup", "1", "--output", output,
+            )
+            self.assertEqual(second.returncode, 0, second.stderr)
+            second_dir = json.loads(second.stdout)["directory"]
+            comparison = self.cli("compare", directory, second_dir)
+            self.assertEqual(comparison.returncode, 0, comparison.stderr)
+            changes = json.loads(comparison.stdout)["comparisons"][0]["groups"]
+            self.assertEqual(len(changes), 6)
+            self.assertTrue(all(change["difference_ns"] is not None for change in changes))
+
     def test_invalid_algorithm_fails_without_creating_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "runs"

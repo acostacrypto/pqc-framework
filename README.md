@@ -166,6 +166,42 @@ computed `summary.json`. Existing output paths are never overwritten; the
 parent directory must already exist. Use `--bootstrap-samples` and `--seed`
 to reproduce a particular analysis.
 
+## Compare runs
+
+Compare a baseline against one or more other persisted runs:
+
+```sh
+docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+  pqc-framework:local python3 -m pqc_framework compare results/BASELINE_ID results/CANDIDATE_ID
+```
+
+The command prints JSON with each run's configuration and environment and
+descriptive median changes for matching algorithm/operation groups. Incomplete,
+failed, empty or unmatched groups have no calculated difference; a zero
+baseline has no percentage change. Comparisons are not significance tests or
+evidence that hardware or library changes caused a difference. Review versions,
+message, settings, load, CPU controls and sampling conditions before drawing
+conclusions. The output includes potentially sensitive environment metadata;
+review it before sharing.
+
+## Interactive dashboard
+
+Generate a self-contained HTML dashboard from an existing run:
+
+```sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" -w /work pqc-framework:local \
+  python3 -m pqc_framework dashboard results/RUN_ID --output results/dashboard-RUN_ID.html
+```
+
+Open the file locally in a browser with JavaScript enabled. Filter by algorithm
+and operation to explore medians, quartiles, confidence intervals and counts.
+Graphics use independent scales and must not be compared by bar length.
+The output file must not already exist. The dashboard embeds the statistical
+summary and warnings, works offline, and makes no performance or security
+claims beyond the observed data. Its method and sampling limitations are the
+same as the analysis command.
+
 ## KEM measurement component
 
 The experimental Python component `pqc_framework.kem.benchmark_kem` measures
@@ -249,3 +285,12 @@ is not a security guarantee.
 ## License
 
 See [LICENSE](LICENSE).
+
+## Citation and data
+
+Use [CITATION.cff](CITATION.cff) to cite the software. Generated results remain
+local and are ignored by Git. Before sharing them, follow the review guidance
+in [docs/data-publication.md](docs/data-publication.md). Benchmark datasets
+owned by the project author use
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); third-party data may
+have different terms. The software remains under the MIT license.
