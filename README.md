@@ -112,9 +112,20 @@ stored as observations. Metadata records the configuration, software versions,
 available algorithms, environment details, run status and any failure category.
 No keys, shared secrets or exception messages are stored. A failed operation
 stops the run, records the failure and returns a nonzero exit status; an
-interrupted run may remain marked `running`. CPU frequency, turbo and container
-limits are not controlled or automatically captured. Results require further
-analysis and are not comparable without considering environment and methodology.
+interrupted run may remain marked `running`. CPU frequency and turbo are not
+controlled or automatically captured; cgroup v2 limits are recorded when
+visible but are not controlled or guaranteed to represent all effective
+limits. Results require further analysis and are not comparable without
+considering environment and methodology.
+
+The environment metadata also includes hashes of accessible project source
+files, the Python executable, binding files, the native liboqs path reported
+by the binding, and the OpenSSL CLI; it records selected installed system
+package versions and library-reported versions when available. Declared OQS
+source references are environment values, not independent proof of binary
+provenance. A path and its current file hash do not prove which bytes were
+loaded if files change after loading. Unavailable information is `null`;
+package lists and hashes are not a complete software bill of materials.
 
 ## Analyze a run
 

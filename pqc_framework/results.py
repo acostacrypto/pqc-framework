@@ -1,9 +1,13 @@
 """Execute configured measurements and persist non-secret results."""
 
 import csv
+import hashlib
 import json
 import os
 import platform
+import shutil
+import subprocess
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +16,46 @@ from .kem import benchmark_kem
 from .signature import benchmark_signature
 
 FIELDS = ("run_id", "algorithm", "operation", "iteration", "duration_ns", "status")
+
+
+def file_sha256(path):
+    """Hash an accessible file, or return None when unavailable."""
+    if not path:
+        return None
+    try:
+        digest = hashlib.sha256()
+        with open(path, "rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def command_output(arguments):
+    """Read optional system metadata without failing the experiment."""
+    try:
+        result = subprocess.run(
+            arguments, capture_output=True, text=True, timeout=5, check=True,
+        )
+        return result.stdout.strip()
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return None
+
+
+def read_optional(path):
+    try:
+        return Path(path).read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        return None
+
+
+def native_library_path(oqs):
+    try:
+        name = oqs.native()._name
+        return os.path.realpath(os.fsdecode(name)) if name and os.path.isabs(name) else None
+    except (AttributeError, OSError, TypeError, ValueError):
+        return None
 
 
 def environment(oqs):
@@ -24,19 +68,53 @@ def environment(oqs):
                 break
     except OSError:
         pass
+    try:
+        affinity = sorted(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        affinity = None
+    try:
+        load = list(os.getloadavg())
+    except (AttributeError, OSError):
+        load = None
+    native_path = native_library_path(oqs)
+    openssl_path = shutil.which("openssl")
+    package_dir = Path(__file__).resolve().parent
+    source_hashes = {
+        path.name: file_sha256(path) for path in sorted(package_dir.glob("*.py"))
+    }
+    packages = {}
+    for package in ("python3", "python3-venv", "ca-certificates"):
+        packages[package] = command_output(
+            ["dpkg-query", "-W", "-f=${Version}", package]
+        )
     return {
         "python": platform.python_version(),
+        "python_executable_sha256": file_sha256(sys.executable),
         "liboqs_python": oqs.oqs_python_version(),
         "liboqs": oqs.oqs_version(),
+        "liboqs_loaded_path": native_path,
+        "liboqs_loaded_sha256": file_sha256(native_path),
+        "liboqs_python_source_sha256": file_sha256(getattr(oqs, "__file__", None)),
+        "liboqs_python_binding_sha256": file_sha256(
+            getattr(getattr(oqs, "oqs", None), "__file__", None)
+        ),
         "liboqs_ref": os.environ.get("PQC_LIBOQS_REF"),
+        "oqs_provider_ref_declared": os.environ.get("PQC_OQS_PROVIDER_REF"),
+        "openssl_cli_version": command_output([openssl_path, "version"]) if openssl_path else None,
+        "openssl_cli_sha256": file_sha256(openssl_path),
+        "project_source_sha256": source_hashes,
+        "runtime_packages": packages,
         "platform": platform.platform(),
         "architecture": platform.machine(),
         "cpu_model": cpu_model,
         "logical_cpus": os.cpu_count(),
-        "cpu_affinity": sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
+        "cpu_affinity": affinity,
         "frequency_and_turbo": None,
-        "system_load": list(os.getloadavg()) if hasattr(os, "getloadavg") else None,
-        "container_limits": None,
+        "system_load": load,
+        "container_limits": {
+            "cgroup_v2_cpu_max": read_optional("/sys/fs/cgroup/cpu.max"),
+            "cgroup_v2_memory_max": read_optional("/sys/fs/cgroup/memory.max"),
+        },
     }
 
 
