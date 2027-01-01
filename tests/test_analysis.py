@@ -94,6 +94,31 @@ class AnalysisTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 analyze_run(directory)
 
+    def test_legacy_family_inference_and_ambiguous_keygen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            make_run(directory, [row(1, 10)], repetitions=1)
+            metadata = json.loads((directory / "metadata.json").read_text())
+            metadata["config"]["algorithms"] = [
+                {"name": "test", "operations": ["keygen"]},
+            ]
+            (directory / "metadata.json").write_text(json.dumps(metadata))
+            group = analyze_run(directory, 10)["groups"][0]
+            self.assertEqual(group["family"], "unknown")
+            metadata["config"]["algorithms"][0]["family"] = "signature"
+            (directory / "metadata.json").write_text(json.dumps(metadata))
+            self.assertEqual(analyze_run(directory, 10)["groups"][0]["family"], "signature")
+
+    def test_rejects_operations_in_wrong_family(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            make_run(directory, [row(1, 10)], repetitions=1)
+            metadata = json.loads((directory / "metadata.json").read_text())
+            metadata["config"]["algorithms"][0]["family"] = "signature"
+            (directory / "metadata.json").write_text(json.dumps(metadata))
+            with self.assertRaisesRegex(ValueError, "operation does not match"):
+                analyze_run(directory, 10)
+
 
 if __name__ == "__main__":
     unittest.main()

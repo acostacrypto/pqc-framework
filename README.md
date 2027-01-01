@@ -35,9 +35,11 @@ docker run --rm --network none --user "$(id -u):$(id -g)" \
 ```
 
 The final command prints a JSON object with a `run_id` and `directory`. It
-defaults to four algorithms, five warmups and 30 measured repetitions per
-operation: 12 operation groups and 360 successful observations if the run
-completes. Use the printed ID in the following command, replacing `RUN_ID`:
+defaults to every enabled variant of the selected families, five warmups and
+100 measured repetitions per operation. With the pinned library this is 34
+variants, 102 operation groups and 10,200 successful observations if the run
+completes. This full experiment can take substantial time and memory. Use the
+printed ID in the following command, replacing `RUN_ID`:
 
 ```sh
 docker run --rm --network none --user "$(id -u):$(id -g)" \
@@ -51,18 +53,25 @@ computed statistics. The report destination must not already exist. Both
 measurement and report generation work without network access after building.
 The project ignores `results/` in Git.
 
-This flow was verified on `linux/amd64` from a local clean clone using Docker
-build cache, including tests and all 360 observations. It has not been
+The previous four-algorithm flow was verified on `linux/amd64` from a local
+clean clone using Docker build cache, including tests and 360 observations. It has not been
 verified on other architectures or independently by a third party. Caching
 and unpinned system packages mean that this check does not establish
 bit-for-bit reproducibility of the image.
 
-## Initial algorithm selection
+## Default algorithm selection
 
-The initial benchmark targets are `ML-KEM-768` and `HQC-3` for KEMs, and
-`ML-DSA-65` and `SLH_DSA_PURE_SHA2_128F` for signatures. This selection
-includes different algorithm families and both operation types; it is not a
-ranking or a claim that their parameter sets are directly equivalent.
+By default, the runner selects every enabled `ML-KEM`, `BIKE`, `HQC` and
+`Classic-McEliece` KEM, and every enabled `ML-DSA` and **pure** `SLH-DSA`
+signature variant. This includes the Classic McEliece `f` variants and all
+available SLH-DSA pure SHA2/SHAKE, 128/192/256 and small/fast variants;
+SLH-DSA prehash variants are not selected by default. The exact list depends
+on the installed library; if an entire default family is unavailable, the
+command fails instead of silently omitting it.
+
+The selection is not a ranking or a claim that different parameter sets are
+equivalent. Classic McEliece key generation can take substantially longer and
+use larger keys; select fewer algorithms for a shorter run.
 
 These names were verified against the pinned liboqs 0.16.0 build. To list all
 mechanisms enabled in a locally built environment, run:
@@ -96,7 +105,7 @@ checked when an actual run creates its output.
 
 ## Run benchmarks
 
-For example, execute all four default algorithms with 30 measured repetitions
+For example, execute all default variants with 100 measured repetitions
 and five warmups per operation:
 
 ```sh
@@ -194,8 +203,10 @@ docker run --rm --network none --user "$(id -u):$(id -g)" \
   python3 -m pqc_framework dashboard results/RUN_ID --output results/dashboard-RUN_ID.html
 ```
 
-Open the file locally in a browser with JavaScript enabled. Filter by algorithm
-and operation to explore medians, quartiles, confidence intervals and counts.
+Open the file locally in a browser with JavaScript enabled. Choose English or
+Spanish and explore KEMs and signatures in separate categories; within each,
+filter by algorithm and operation to see medians, quartiles, confidence
+intervals and counts.
 Graphics use independent scales and must not be compared by bar length.
 The output file must not already exist. The dashboard embeds the statistical
 summary and warnings, works offline, and makes no performance or security
