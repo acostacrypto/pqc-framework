@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it using this metadata."
+type: software
+title: "PQC Framework"
+authors:
+  - given-names: "Frank Ernesto"
+    family-names: "Acosta Fonseca"
+repository-code: "https://github.com/acostacrypto/pqc-framework"
+license: MIT
+abstract: >-
+  An experimental framework for reproducible performance measurements of
+  post-quantum key encapsulation mechanisms and digital signatures.

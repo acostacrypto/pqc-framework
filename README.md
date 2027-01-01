@@ -249,3 +249,12 @@ is not a security guarantee.
 ## License
 
 See [LICENSE](LICENSE).
+
+## Citation and data
+
+Use [CITATION.cff](CITATION.cff) to cite the software. Generated results remain
+local and are ignored by Git. Before sharing them, follow the review guidance
+in [docs/data-publication.md](docs/data-publication.md). Benchmark datasets
+owned by the project author use
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); third-party data may
+have different terms. The software remains under the MIT license.
