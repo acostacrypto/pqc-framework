@@ -170,6 +170,21 @@ This is a research and education environment, not a production configuration.
 Do not use real secrets. The included experimental libraries require careful
 evaluation before any production use.
 
+## Tests and CI
+
+Run unit tests locally with `python3 -m unittest discover -s tests -v`. Offline
+CLI integration tests require the built environment:
+
+```sh
+docker run --rm --network none -e PQC_INTEGRATION=1 \
+  -v "$PWD:/work:ro" -w /work pqc-framework:local \
+  python3 -m unittest discover -s tests -p test_integration.py -v
+```
+
+The GitHub Actions workflow runs both unit tests and integration checks. CI
+validates functionality and error handling; timings from shared runners are
+not performance baselines and are not used for regression thresholds.
+
 ## License
 
 See [LICENSE](LICENSE).

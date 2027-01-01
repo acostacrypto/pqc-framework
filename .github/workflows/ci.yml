@@ -109,6 +109,12 @@ jobs:
           print("HTML report: OK")
           '
 
+      - name: Test offline CLI integration and error paths
+        run: |
+          docker run --rm --network none -e PQC_INTEGRATION=1 \
+            -v "$PWD:/work:ro" -w /work pqc-framework:ci \
+            python3 -m unittest discover -s tests -p test_integration.py -v
+
       - name: Reject missing native library without fallback
         run: |
           docker run --rm --network none pqc-framework:ci sh -eu -c '
