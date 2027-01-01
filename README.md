@@ -184,6 +184,24 @@ message, settings, load, CPU controls and sampling conditions before drawing
 conclusions. The output includes potentially sensitive environment metadata;
 review it before sharing.
 
+## Interactive dashboard
+
+Generate a self-contained HTML dashboard from an existing run:
+
+```sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" -w /work pqc-framework:local \
+  python3 -m pqc_framework dashboard results/RUN_ID --output results/dashboard-RUN_ID.html
+```
+
+Open the file locally in a browser with JavaScript enabled. Filter by algorithm
+and operation to explore medians, quartiles, confidence intervals and counts.
+Graphics use independent scales and must not be compared by bar length.
+The output file must not already exist. The dashboard embeds the statistical
+summary and warnings, works offline, and makes no performance or security
+claims beyond the observed data. Its method and sampling limitations are the
+same as the analysis command.
+
 ## KEM measurement component
 
 The experimental Python component `pqc_framework.kem.benchmark_kem` measures
