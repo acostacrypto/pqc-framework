@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 from pqc_framework.cli import build_parser, main, resolve_config
 
-KEMS = ["ML-KEM-768", "HQC-3"]
-SIGNATURES = ["ML-DSA-65", "SLH_DSA_PURE_SHA2_128F"]
+KEMS = ["ML-KEM-768", "HQC-3", "BIKE-L1", "Classic-McEliece-348864"]
+SIGNATURES = ["ML-DSA-65", "ML-DSA-44", "Falcon-512", "SLH_DSA_PURE_SHA2_128F"]
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -20,11 +20,18 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_default_configuration(self):
         config = resolve_config(self.parse(), KEMS, SIGNATURES)
-        self.assertEqual(config["repetitions"], 30)
+        self.assertEqual(config["repetitions"], 100)
         self.assertEqual(config["warmup"], 5)
-        self.assertEqual(len(config["algorithms"]), 4)
+        self.assertEqual(len(config["algorithms"]), 7)
         self.assertEqual(config["algorithms"][0]["operations"], ["keygen", "encaps", "decaps"])
-        self.assertEqual(config["algorithms"][2]["operations"], ["keygen", "sign", "verify"])
+        self.assertEqual(config["algorithms"][4]["operations"], ["keygen", "sign", "verify"])
+        self.assertNotIn("Falcon-512", [entry["name"] for entry in config["algorithms"]])
+
+    def test_missing_default_family_fails_but_custom_selection_works(self):
+        with self.assertRaisesRegex(ValueError, "default family"):
+            resolve_config(self.parse(), ["ML-KEM-768"], SIGNATURES)
+        result = resolve_config(self.parse("--algorithm", "ML-KEM-768"), ["ML-KEM-768"], [])
+        self.assertEqual(len(result["algorithms"]), 1)
 
     def test_selected_operations_apply_by_family(self):
         args = self.parse("--algorithm", "ML-KEM-768", "--algorithm", "ML-DSA-65",
@@ -85,7 +92,7 @@ class ConfigurationTests(unittest.TestCase):
         with patch.dict(sys.modules, {"oqs": fake_oqs}), \
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             self.assertEqual(main(["validate-config"]), 0)
-        self.assertEqual(len(json.loads(stdout.getvalue())["algorithms"]), 4)
+        self.assertEqual(len(json.loads(stdout.getvalue())["algorithms"]), 7)
         self.assertIn("library diagnostic", stderr.getvalue())
 
 

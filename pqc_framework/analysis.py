@@ -49,11 +49,26 @@ def analyze_run(directory, bootstrap_samples=2000, seed=0):
             raise ValueError("invalid repetition count")
         groups = {}
         for algorithm in config["algorithms"]:
+            family = algorithm.get("family")
+            if family is None:
+                operations = set(algorithm["operations"])
+                if operations & {"encaps", "decaps"} and not operations & {"sign", "verify"}:
+                    family = "kem"
+                elif operations & {"sign", "verify"} and not operations & {"encaps", "decaps"}:
+                    family = "signature"
+                else:
+                    family = "unknown"
+            if family not in ("kem", "signature", "unknown"):
+                raise ValueError("invalid configured algorithm family")
+            operations = set(algorithm["operations"])
+            if ((family == "kem" and operations & {"sign", "verify"})
+                    or (family == "signature" and operations & {"encaps", "decaps"})):
+                raise ValueError("operation does not match configured algorithm family")
             for operation in algorithm["operations"]:
                 key = (algorithm["name"], operation)
                 if key in groups:
                     raise ValueError("duplicate configured algorithm/operation")
-                groups[key] = {"values": [], "failed": 0, "iterations": set()}
+                groups[key] = {"values": [], "failed": 0, "iterations": set(), "family": family}
     except (KeyError, TypeError) as exc:
         raise ValueError("invalid metadata configuration") from exc
     if not groups:
@@ -103,6 +118,7 @@ def analyze_run(directory, bootstrap_samples=2000, seed=0):
         )
         summaries.append({
             "algorithm": algorithm,
+            "family": group["family"],
             "operation": operation,
             "successful": n,
             "failed": group["failed"],

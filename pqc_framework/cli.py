@@ -7,11 +7,13 @@ import json
 import sys
 from pathlib import Path
 
-DEFAULT_ALGORITHMS = (
-    "ML-KEM-768",
-    "HQC-3",
-    "ML-DSA-65",
-    "SLH_DSA_PURE_SHA2_128F",
+DEFAULT_FAMILIES = (
+    ("ML-KEM-", "kem"),
+    ("BIKE-", "kem"),
+    ("HQC-", "kem"),
+    ("Classic-McEliece-", "kem"),
+    ("ML-DSA-", "signature"),
+    ("SLH_DSA_PURE_", "signature"),
 )
 OPERATIONS = {
     "kem": ("keygen", "encaps", "decaps"),
@@ -71,20 +73,29 @@ def add_configuration_arguments(command):
         "--operation", action="append", choices=("keygen", "encaps", "decaps", "sign", "verify"),
         help="operation to include; repeat to select more than one",
     )
-    command.add_argument("--repetitions", type=positive_int, default=30)
+    command.add_argument("--repetitions", type=positive_int, default=100)
     command.add_argument("--warmup", type=nonnegative_int, default=5)
     command.add_argument("--output", type=Path, default=Path("results"))
 
 
 def resolve_config(args, enabled_kems, enabled_signatures):
-    selected = args.algorithms if args.algorithms is not None else DEFAULT_ALGORITHMS
+    kems, signatures = set(enabled_kems), set(enabled_signatures)
+    if args.algorithms is None:
+        selected = []
+        for prefix, family in DEFAULT_FAMILIES:
+            candidates = sorted(name for name in (kems if family == "kem" else signatures)
+                                if name.startswith(prefix))
+            if not candidates:
+                raise ValueError(f"no enabled algorithms in default family: {prefix}")
+            selected.extend(candidates)
+    else:
+        selected = args.algorithms
     if len(set(selected)) != len(selected):
         raise ValueError("duplicate algorithms are not allowed")
     requested = args.operation
     if requested and len(set(requested)) != len(requested):
         raise ValueError("duplicate operations are not allowed")
 
-    kems, signatures = set(enabled_kems), set(enabled_signatures)
     entries = []
     used_operations = set()
     for name in selected:

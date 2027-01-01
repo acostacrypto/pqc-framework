@@ -18,7 +18,10 @@ def make_run(directory, algorithm="test"):
         "status": "completed",
         "config": {
             "repetitions": 2,
-            "algorithms": [{"name": algorithm, "operations": ["keygen", "sign"]}],
+            "algorithms": [
+                {"name": algorithm, "family": "signature", "operations": ["keygen", "sign"]},
+                {"name": "kem-example", "family": "kem", "operations": ["keygen"]},
+            ],
         },
     }
     (directory / "metadata.json").write_text(json.dumps(metadata))
@@ -31,6 +34,11 @@ def make_run(directory, algorithm="test"):
                     "run_id": "run", "algorithm": algorithm, "operation": operation,
                     "iteration": iteration, "duration_ns": 10 * iteration, "status": "ok",
                 })
+        for iteration in (1, 2):
+            writer.writerow({
+                "run_id": "run", "algorithm": "kem-example", "operation": "keygen",
+                "iteration": iteration, "duration_ns": 10 * iteration, "status": "ok",
+            })
 
 
 class DashboardTests(unittest.TestCase):
@@ -46,7 +54,8 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(result["run_id"], "run")
             self.assertNotIn("</script><script>alert(1)</script>", content)
             payload = re.search(r'<script type="application/json" id="data">(.*?)</script>', content).group(1)
-            self.assertEqual(json.loads(payload)["groups"][0]["algorithm"], "</script><script>alert(1)</script>")
+            self.assertIn("</script><script>alert(1)</script>",
+                          [group["algorithm"] for group in json.loads(payload)["groups"]])
             with self.assertRaises(FileExistsError):
                 generate_dashboard(run, output, 100)
             self.assertEqual(output.read_text(), content)
@@ -72,23 +81,35 @@ class DashboardTests(unittest.TestCase):
             script = re.search(r"<script>\n(.*?)</script>", content, re.S).group(1)
             harness = """
 class Element {
-  constructor() { this.children = []; this.style = {}; this.events = {}; this.value = ""; this.textContent = ""; }
+  constructor() { this.children = []; this.style = {}; this.events = {}; this.value = ""; this.textContent = ""; this.dataset = {}; }
   appendChild(child) { this.children.push(child); }
   replaceChildren() { this.children = []; }
   setAttribute() {}
   addEventListener(name, fn) { this.events[name] = fn; }
 }
 const elements = {};
-for (const id of ["data", "algorithm", "operation", "rows", "run", "method", "warnings", "count"]) elements[id] = new Element();
+for (const id of ["data", "category", "category-description", "language", "algorithm", "operation", "rows", "run", "method", "warnings", "count", "empty", "algorithm-count", "operation-count"]) elements[id] = new Element();
+elements.language.value = "en";
 elements.data.textContent = PAYLOAD;
-const document = {getElementById: id => elements[id], createElement: () => new Element()};
+const translatedTitle = new Element();
+translatedTitle.dataset.i18n = "title";
+const document = {documentElement: {}, querySelectorAll: () => [translatedTitle], getElementById: id => elements[id], createElement: () => new Element()};
 """ .replace("PAYLOAD", json.dumps(payload))
             assertions = """
-if (elements.rows.children.length !== 2) throw Error("initial rows");
+if (elements.category.value !== "kem" || elements.rows.children.length !== 1) throw Error("KEM view");
+if (elements.rows.children[0].children[0].textContent !== "kem-example") throw Error("mixed categories");
+elements.category.value = "signature";
+elements.category.events.change();
+if (elements.rows.children.length !== 2) throw Error("signature view");
 elements.operation.value = "sign";
 elements.operation.events.change();
 if (elements.rows.children.length !== 1) throw Error("operation filter");
-if (elements.rows.children[0].children[1].textContent !== "sign") throw Error("wrong operation");
+if (elements.rows.children[0].children[1].textContent !== "Sign (sign)") throw Error("wrong operation");
+elements.language.value = "es";
+elements.language.events.change();
+if (document.documentElement.lang !== "es" || elements.category.value !== "signature") throw Error("language/category");
+if (!translatedTitle.textContent.startsWith("Una mirada")) throw Error("static translation");
+if (elements.rows.children[0].children[1].textContent !== "Firma (sign)") throw Error("translation/filter");
 elements.algorithm.value = "absent";
 elements.algorithm.events.change();
 if (elements.rows.children.length !== 0) throw Error("algorithm filter");

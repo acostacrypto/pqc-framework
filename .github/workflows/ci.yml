@@ -53,7 +53,7 @@ jobs:
             pqc-framework:ci python3 -c '
           import oqs
           from pqc_framework.kem import benchmark_kem
-          for algorithm in ("ML-KEM-768", "HQC-3"):
+          for algorithm in ("ML-KEM-768", "HQC-3", "BIKE-L1", "Classic-McEliece-348864"):
               for operation in ("keygen", "encaps", "decaps"):
                   durations = benchmark_kem(oqs.KeyEncapsulation, algorithm, operation, 2, 1)
                   assert len(durations) == 2 and all(value >= 0 for value in durations)
@@ -66,7 +66,7 @@ jobs:
             pqc-framework:ci python3 -c '
           import oqs
           from pqc_framework.signature import benchmark_signature
-          for algorithm in ("ML-DSA-65", "SLH_DSA_PURE_SHA2_128F"):
+          for algorithm in ("ML-DSA-65", "ML-DSA-44", "Falcon-512", "SLH_DSA_PURE_SHA2_128F"):
               for operation in ("keygen", "sign", "verify"):
                   durations = benchmark_signature(oqs.Signature, algorithm, operation, 2, 1)
                   assert len(durations) == 2 and all(value >= 0 for value in durations)
@@ -88,16 +88,17 @@ jobs:
           with (directory / "observations.csv").open(newline="") as stream:
               rows = list(csv.DictReader(stream))
           assert run["status"] == metadata["status"] == "completed"
-          assert len(rows) == 12 and all(row["status"] == "ok" for row in rows)
-          print("Persisted run: 12 observations OK")
+          assert len(metadata["config"]["algorithms"]) == 34
+          assert len(rows) == 102 and all(row["status"] == "ok" for row in rows)
+          print("Persisted run: 102 observations OK")
           analysis = subprocess.run(
               [sys.executable, "-m", "pqc_framework", "analyze", str(directory)],
               check=True, capture_output=True, text=True)
           summary = json.loads(analysis.stdout)
-          assert len(summary["groups"]) == 12
+          assert len(summary["groups"]) == 102
           assert all(group["successful"] == 1 and group["median_ci_95_ns"] is None
                      for group in summary["groups"])
-          print("Statistical analysis: 12 groups OK")
+          print("Statistical analysis: 102 groups OK")
           report = subprocess.run(
               [sys.executable, "-m", "pqc_framework", "report", str(directory),
                "--output", "/tmp/report"],
