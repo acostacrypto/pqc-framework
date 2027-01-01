@@ -1,6 +1,7 @@
 """Offline CLI integration tests, enabled explicitly in the liboqs container."""
 
 import csv
+import hashlib
 import json
 import os
 import subprocess
@@ -32,6 +33,13 @@ class OfflineCLITests(unittest.TestCase):
             with (directory / "observations.csv").open(newline="") as handle:
                 rows = list(csv.DictReader(handle))
             self.assertEqual(metadata["status"], "completed")
+            env = metadata["environment"]
+            native = Path(env["liboqs_loaded_path"])
+            self.assertEqual(env["liboqs_loaded_sha256"], hashlib.sha256(native.read_bytes()).hexdigest())
+            self.assertTrue(env["liboqs_python_binding_sha256"])
+            self.assertTrue(env["python_executable_sha256"])
+            self.assertTrue(env["openssl_cli_version"])
+            self.assertTrue(env["project_source_sha256"]["results.py"])
             self.assertEqual(len(rows), 12)
             self.assertEqual({row["run_id"] for row in rows}, {result["run_id"]})
             self.assertTrue(all(row["status"] == "ok" and int(row["duration_ns"]) >= 0 for row in rows))
@@ -66,6 +74,13 @@ class OfflineCLITests(unittest.TestCase):
             result = self.cli("analyze", Path(tmp) / "missing")
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("unable to analyze run", result.stderr)
+
+    def test_runtime_does_not_include_pip_distribution(self):
+        import importlib.metadata
+
+        names = {dist.metadata["Name"].lower() for dist in importlib.metadata.distributions()}
+        self.assertNotIn("pip", names)
+        self.assertIn("liboqs-python", names)
 
 
 if __name__ == "__main__":

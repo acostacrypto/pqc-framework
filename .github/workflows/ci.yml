@@ -132,3 +132,33 @@ jobs:
               exit 1
             fi
           '
+
+      - name: Generate runtime image SBOM
+        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84 # v0.20.9
+        with:
+          image: pqc-framework:ci
+          format: spdx-json
+          output-file: runtime-sbom.spdx.json
+          artifact-name: runtime-sbom.spdx.json
+          syft-version: v1.58.0
+          upload-artifact: true
+          upload-release-assets: false
+
+      - name: List installed Python runtime distributions
+        run: |
+          docker run --rm --network none pqc-framework:ci python3 -c '
+          import importlib.metadata
+          distributions = sorted(
+              "{}=={}".format(dist.metadata["Name"], dist.version)
+              for dist in importlib.metadata.distributions()
+          )
+          if not distributions:
+              raise SystemExit("No Python distributions found")
+          print("\n".join(distributions))
+          ' > "$RUNNER_TEMP/runtime-requirements.txt"
+
+      - name: Audit installed Python dependencies
+        uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
+        with:
+          inputs: ${{ runner.temp }}/runtime-requirements.txt
+          no-deps: true
