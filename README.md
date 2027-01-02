@@ -68,6 +68,8 @@ available SLH-DSA pure SHA2/SHAKE, 128/192/256 and small/fast variants;
 SLH-DSA prehash variants are not selected by default. The exact list depends
 on the installed library; if an entire default family is unavailable, the
 command fails instead of silently omitting it.
+The 0.17 external-μ ML-DSA variants are also excluded from the default
+message-based benchmark.
 
 The selection is not a ranking or a claim that different parameter sets are
 equivalent. Classic McEliece key generation can take substantially longer and
@@ -192,6 +194,9 @@ evidence that hardware or library changes caused a difference. Review versions,
 message, settings, load, CPU controls and sampling conditions before drawing
 conclusions. The output includes potentially sensitive environment metadata;
 review it before sharing.
+
+For the pinned amd64 liboqs 0.16 and 0.17 profiles and an initial comparison
+procedure, see [docs/version-comparison.md](docs/version-comparison.md).
 
 ## Interactive dashboard
 

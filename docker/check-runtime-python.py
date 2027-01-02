@@ -1,5 +1,7 @@
 """Smoke-test the installed binding against the image's native library."""
 
+import os
+
 import oqs
 
 
@@ -9,7 +11,11 @@ def main():
         raise SystemExit(f"Expected {expected_library}, loaded {oqs.native()._name}")
 
     versions = (oqs.oqs_python_version(), oqs.oqs_version())
-    if versions != ("0.16.0.2", "0.16.0"):
+    expected_versions = (
+        os.environ["PQC_EXPECTED_LIBOQS_PYTHON_VERSION"],
+        os.environ["PQC_EXPECTED_LIBOQS_VERSION"],
+    )
+    if versions != expected_versions:
         raise SystemExit(f"Unexpected versions (liboqs-python, liboqs): {versions}")
 
     with oqs.KeyEncapsulation("ML-KEM-768") as receiver:

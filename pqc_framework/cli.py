@@ -84,7 +84,8 @@ def resolve_config(args, enabled_kems, enabled_signatures):
         selected = []
         for prefix, family in DEFAULT_FAMILIES:
             candidates = sorted(name for name in (kems if family == "kem" else signatures)
-                                if name.startswith(prefix))
+                                if name.startswith(prefix)
+                                and not (prefix == "ML-DSA-" and name.endswith("-extmu")))
             if not candidates:
                 raise ValueError(f"no enabled algorithms in default family: {prefix}")
             selected.extend(candidates)

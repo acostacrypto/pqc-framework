@@ -99,6 +99,7 @@ def environment(oqs):
             getattr(getattr(oqs, "oqs", None), "__file__", None)
         ),
         "liboqs_ref": os.environ.get("PQC_LIBOQS_REF"),
+        "classic_mceliece_enabled_declared": os.environ.get("PQC_DECLARED_CLASSIC_MCELIECE"),
         "oqs_provider_ref_declared": os.environ.get("PQC_OQS_PROVIDER_REF"),
         "openssl_cli_version": command_output([openssl_path, "version"]) if openssl_path else None,
         "openssl_cli_sha256": file_sha256(openssl_path),

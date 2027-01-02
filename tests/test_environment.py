@@ -33,11 +33,15 @@ class EnvironmentTests(unittest.TestCase):
         with patch("pqc_framework.results.command_output", return_value=None), \
                 patch("pqc_framework.results.read_optional", return_value=None), \
                 patch("pqc_framework.results.os.sched_getaffinity", side_effect=OSError), \
-                patch.dict(os.environ, {"PQC_LIBOQS_REF": "declared", "PQC_OQS_PROVIDER_REF": "provider"}):
+                patch.dict(os.environ, {
+                    "PQC_LIBOQS_REF": "declared", "PQC_OQS_PROVIDER_REF": "provider",
+                    "PQC_DECLARED_CLASSIC_MCELIECE": "ON",
+                }):
             info = environment(oqs)
         self.assertEqual(info["liboqs"], "native")
         self.assertEqual(info["liboqs_ref"], "declared")
         self.assertEqual(info["oqs_provider_ref_declared"], "provider")
+        self.assertEqual(info["classic_mceliece_enabled_declared"], "ON")
         self.assertIsNone(info["liboqs_loaded_sha256"])
         self.assertIsNone(info["cpu_affinity"])
         self.assertIsNone(info["runtime_packages"]["python3"])
