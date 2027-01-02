@@ -11,7 +11,8 @@ from unittest.mock import patch
 from pqc_framework.cli import build_parser, main, resolve_config
 
 KEMS = ["ML-KEM-768", "HQC-3", "BIKE-L1", "Classic-McEliece-348864"]
-SIGNATURES = ["ML-DSA-65", "ML-DSA-44", "Falcon-512", "SLH_DSA_PURE_SHA2_128F"]
+SIGNATURES = ["ML-DSA-65", "ML-DSA-44", "ML-DSA-44-extmu",
+              "Falcon-512", "SLH_DSA_PURE_SHA2_128F"]
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -26,6 +27,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(config["algorithms"][0]["operations"], ["keygen", "encaps", "decaps"])
         self.assertEqual(config["algorithms"][4]["operations"], ["keygen", "sign", "verify"])
         self.assertNotIn("Falcon-512", [entry["name"] for entry in config["algorithms"]])
+        self.assertNotIn("ML-DSA-44-extmu", [entry["name"] for entry in config["algorithms"]])
 
     def test_missing_default_family_fails_but_custom_selection_works(self):
         with self.assertRaisesRegex(ValueError, "default family"):
